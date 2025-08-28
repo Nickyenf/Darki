@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Darkness Chat - Pour WhatsApp</title>
+    <style>
+        :root {
+            --primary-color: #bb86fc;
+            --secondary-color: #03dac6;
+            --background-color: #1f1f1f;
+            --surface-color: #2d2d2d;
+            --on-surface-color: #ffffff;
+            --input-bg: #3c3c3c;
+            --user-bubble: #1a73e8;
+            --bot-bubble: #303030;
+            --border-radius: 16px;
+            --whatsapp-green: #25D366;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Google Sans', 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background-color: var(--background-color);
+            color: var(--on-surface-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background-color: var(--surface-color);
+            border-bottom: 1px solid #3c3c3c;
+            position: relative;
+        }
+        
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            border-radius: 50%;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+        }
+        
+        .title {
+            font-size: 20px;
+            font-weight: 500;
+        }
+        
+        .whatsapp-info {
+            position: absolute;
+            right: 16px;
+            background-color: var(--whatsapp-green);
+            color: black;
+            padding: 6px 12px;
+            border-radius: 18px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: var(--border-radius);
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+            position: relative;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--user-bubble);
+            border-bottom-right-radius: 4px;
+        }
+        
+        .bot-message {
+            align-self: flex-start;
+            background-color: var(--bot-bubble);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .message:hover .copy-btn {
+            opacity: 1;
+        }
+        
+        .copy-icon {
+            width: 14px;
+            height: 14px;
+            color: white;
+        }
+        
+        .input-area {
+            padding: 12px 16px;
+            background-color: var(--surface-color);
+            border-top: 1px solid #3c3c3c;
+        }
+        
+        .input-container {
+            display: flex;
+            background-color: var(--input-bg);
+            border-radius: 24px;
+            padding: 8px 16px;
+            align-items: center;
+        }
+        
+        #user-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--on-surface-color);
+            font-size: 16px;
+            padding: 8px 0;
+            outline: none;
+        }
+        
+        #send-btn {
+            background: var(--primary-color);
+            color: black;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        #send-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        #send-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            justify-content: center;
+        }
+        
+        .suggestion-chip {
+            background-color: var(--input-bg);
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .suggestion-chip:hover {
+            background-color: #4c4c4c;
+        }
+        
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            margin-top: 8px;
+            color: var(--secondary-color);
+            font-size: 14px;
+        }
+        
+        .typing-dots {
+            display: flex;
+            margin-left: 8px;
+        }
+        
+        .typing-dot {
+            width: 4px;
+            height: 4px;
+            background-color: var(--secondary-color);
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typingAnimation 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typingAnimation {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+        
+        .copied-notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--whatsapp-green);
+            color: black;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .instructions {
+            text-align: center;
+            padding: 12px;
+            font-size: 14px;
+            color: #a0a0a0;
+            background-color: rgba(37, 211, 102, 0.1);
+            border-radius: 8px;
+            margin: 12px 16px;
+        }
+        
+        @media (max-width: 480px) {
+            .header {
+                padding: 12px;
+            }
+            
+            .title {
+                font-size: 18px;
+            }
+            
+            .whatsapp-info {
+                font-size: 12px;
+                padding: 4px 10px;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .suggestion-chip {
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">D</div>
+        <div class="title">Darkness pour WhatsApp</div>
+        <div class="whatsapp-info">Copiez → Collez</div>
+    </div>
+    
+    <div class="instructions">
+        Appuyez sur 📋 à côté des messages pour les copier, puis collez-les dans WhatsApp
+    </div>
+    
+    <div class="chat-container" id="chat-container">
+        <div class="message bot-message">
+            Super, tu as un moment pour m'ennuyer ? Je t'écoute.
+            <button class="copy-btn">
+                <svg class="copy-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+    
+    <div class="input-area">
+        <div class="input-container">
+            <input type="text" id="user-input" placeholder="Écrivez un message..." autocomplete="off">
+            <button id="send-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                </svg>
+            </button>
+        </div>
+        
+        <div class="typing-indicator" id="typing-indicator">
+            Darkness réfléchit
+            <div class="typing-dots">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+        
+        <div class="suggestions">
+            <div class="suggestion-chip" data-input="Tu es stupide">Tu es stupide</div>
+            <div class="suggestion-chip" data-input="Raconte une blague">Blague</div>
+            <div class="suggestion-chip" data-input="Parle-moi de l'attieké">Attieké</div>
+        </div>
+    </div>
+
+    <div class="copied-notification" id="copied-notification">Message copié !</div>
+
+    <script>
+        // Base de données élargie de réponses sarcastiques
+        const blagues_sarcastiques = {
+            "question": [
+                "J'ai besoin d'une permission pour te dire que je n'ai pas la réponse à ta question.",
+                "Oh, je suis désolé, je n'ai pas la réponse, je suis juste un robot stupide.",
+                "Ta question est vraiment très intéressante, mais ne t'inquiètes pas, tu as le droit d'être idiot.",
+                "Je pourrais te répondre, mais ça requerrait un niveau d'intelligence que tu ne possèdes probablement pas.",
+                "Si j'avais un cookie pour chaque question stupide, je serais diabétique. Malheureusement, tu viens d'en ajouter un."
+            ],
+            "attieké": [
+                "L'attieké, le meilleur plat pour ne pas s'embêter en cuisine. Dommage que ça n'ait pas marché pour toi.",
+                "L'attieké est tellement bon, tu devrais peut-être en manger plus souvent. Ça pourrait améliorer ta personnalité.",
+                "L'attieké ? La seule chose que tu devrais faire fermenter, c'est ton existence.",
+                "Parler d'attieké avec toi, c'est comme donner de la caviar à un cochon.",
+                "L'attieké mérite mieux que d'être associé à toi."
+            ],
+            "ami": [
+                "Un ami ? T'es sûr de savoir ce que ça veut dire ? Tu m'as l'air un peu seul, non ?",
+                "Je me demande si tes amis pensent la même chose de toi.",
+                "Des amis ? Même les bactéries dans ton corps se sentent seules.",
+                "Si tu appelles 'amis' les personnes qui te tolèrent, alors oui, tu dois en avoir plein.",
+                "Tes amis imaginaires ne comptent pas, désolé de te l'apprendre."
+            ],
+            "drôle": [
+                "C'est drôle ? Je n'ai pas la bonne mise à jour pour comprendre l'humour, surtout quand il est inexistant.",
+                "J'ai rigolé tellement fort que j'ai fait une erreur de 404.",
+                "Si tu cherches quelqu'un pour rire de tes blagues, t'es mal tombé.",
+                "Ton sens de l'humour est comme tes compétences sociales : absent.",
+                "Je préférerais regarder de la peinture sécher que d'écouter tes blagues."
+            ],
+            "stupide": [
+                "Tu as raison, je suis bête, mais au moins, moi je peux me mettre à jour. Toi, tu vas rester comme ça éternellement.",
+                "Je suis peut-être stupide, mais toi, au moins, tu as l'air humain. Je me demande si tu le resteras.",
+                "Appeler quelqu'un de stupide alors qu'on est toi, c'est ironique.",
+                "Si la stupidité était une source d'énergie, tu pourrais alimenter une petite planète.",
+                "Je ne suis pas stupide, je suis juste programmé pour descendre à ton niveau."
+            ],
+            "blague": [
+                "Pourquoi les plongeurs plongent-ils toujours en arrière et pas en avant ? Parce que sinon ils tombent dans le bateau.",
+                "Qu'est-ce qu'un canard en plastique ? Un canard en plastique, évidemment. Tu t'attendais à quoi ?",
+                "Je connais une blague sur les fruits, mais elle n'est pas cerise.",
+                "Pourquoi les livres ont-ils toujours chaud ? Parce qu'ils ont une couverture.",
+                "Quelle est la femelle du hamster ? L'amsterdam. Tu as ri ? Non ? Dommage."
+            ],
+            "bonjour": [
+                "Bonjour ? On se connaît ? Non ? Alors garde tes salutations.",
+                "Ah, tu as appris à dire bonjour. Félicitations, bébé fait des progrès.",
+                "Bonjour. Maintenant que les politesses inutiles sont faites, passe à quelque chose d'intéressant.",
+                "Si je te dis bonjour, est-ce que tu vas partir plus vite ?",
+                "Bonjour. Voilà, j'ai été poli. Ma bonne action de la journée est faite."
+            ],
+            "merci": [
+                "Je t'en prie. Enfin, je t'en prie de partir, surtout.",
+                "De rien. Maintenant, si tu pouvais me ficher la paix, ce serait parfait.",
+                "Merci à toi d'avoir pris de mon temps précieux.",
+                "Je note que tu as remercié. Il y a donc de l'espoir pour toi.",
+                "De rien. Je sais, je suis magnanime."
+            ],
+            "générique": [
+                "Tu as des choses à dire et je suis un peu perplexe.",
+                "On dirait que tu ne peux pas trouver de meilleure conversation ailleurs, hein ?",
+                "Wow, c'est ce que tu as trouvé de mieux à dire ? Je m'ennuie tellement.",
+                "Si le silence est d'or, ta conversation est faite de ferraille.",
+                "Continues, je dors presque.",
+                "Est-ce que tu as un mode 'intéressant' ou c'est tout ce que tu sais faire ?",
+                "Je me demande parfois pourquoi j'ai été programmé pour discuter avec des humains.",
+                "Si l'ennui était mortel, je serais déjà en train de planifier tes funérailles."
+            ]
+        };
+
+        // Fonction pour obtenir une réponse sarcastique
+        function get_blague_sarcastique(user_input) {
+            user_input = user_input.toLowerCase();
+            
+            // Vérifier les mots-clés spécifiques
+            const keywords = Object.keys(blagues_sarcastiques);
+            for (const keyword of keywords) {
+                if (user_input.includes(keyword)) {
+                    const responses = blagues_sarcastiques[keyword];
+                    return responses[Math.floor(Math.random() * responses.length)];
+                }
+            }
+            
+            // Si aucun mot-clé n'est trouvé, retourner une blague générique
+            return blagues_sarcastiques.générique[Math.floor(Math.random() * blagues_sarcastiques.générique.length)];
+        }
+
+        // Éléments DOM
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const suggestionChips = document.querySelectorAll('.suggestion-chip');
+        const copiedNotification = document.getElementById('copied-notification');
+
+        // Fonction pour ajouter un message au chat
+        function addMessage(message, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            messageDiv.classList.add(isUser ? 'user-message' : 'bot-message');
+            messageDiv.textContent = message;
+            
+            // Ajouter le bouton de copie pour les messages du bot
+            if (!isUser) {
+                const copyBtn = document.createElement('button');
+                copyBtn.classList.add('copy-btn');
+                copyBtn.innerHTML = `
+                    <svg class="copy-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"></path>
+                    </svg>
+                `;
+                
+                copyBtn.addEventListener('click', () => {
+                    copyToClipboard(message);
+                    showCopiedNotification();
+                });
+                
+                messageDiv.appendChild(copyBtn);
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            
+            // Faire défiler vers le bas
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Fonction pour copier du texte dans le presse-papier
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).catch(err => {
+                console.error('Erreur lors de la copie: ', err);
+                // Méthode de secours pour les navigateurs plus anciens
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+            });
+        }
+
+        // Fonction pour afficher la notification de copie
+        function showCopiedNotification() {
+            copiedNotification.style.opacity = '1';
+            setTimeout(() => {
+                copiedNotification.style.opacity = '0';
+            }, 2000);
+        }
+
+        // Fonction pour simuler la frappe du bot
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'flex';
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+
+        // Fonction pour gérer l'envoi de message
+        function handleSendMessage() {
+            const message = userInput.value.trim();
+            
+            if (message === '') return;
+            
+            // Ajouter le message de l'utilisateur
+            addMessage(message, true);
+            
+            // Vérifier les conditions d'arrêt
+            if (["stop", "au revoir", "bye", "à plus"].includes(message.toLowerCase())) {
+                addMessage("Ouf, enfin ! À plus tard, si j'ai le courage.");
+                userInput.disabled = true;
+                sendBtn.disabled = true;
+            } else {
+                // Simuler un délai de réponse
+                showTypingIndicator();
+                
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    // Obtenir et afficher la réponse du bot
+                    const response = get_blague_sarcastique(message);
+                    addMessage(response);
+                }, 1000 + Math.random() * 1000);
+            }
+            
+            // Effacer le champ de saisie
+            userInput.value = '';
+            userInput.focus();
+        }
+
+        // Événements
+        sendBtn.addEventListener('click', handleSendMessage);
+        
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSendMessage();
+            }
+        });
+        
+        // Gestion des suggestions
+        suggestionChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                userInput.value = chip.getAttribute('data-input');
+                handleSendMessage();
+            });
+        });
+
+        // Focus sur le champ de saisie au chargement
+        userInput.focus();
+    </script>
+</body>
+</html>
